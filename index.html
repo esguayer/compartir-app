@@ -132,6 +132,7 @@
 </header>
 
 <main>
+  <div class="banner" id="syncWarn"></div>
   <div class="banner" id="backupWarn"></div>
 
   <div class="card" id="composer">
@@ -154,7 +155,7 @@
     <button class="btn small ghost danger" id="clearAll" type="button">Borrar estos</button>
   </div>
   <div id="feed"></div>
-  <p class="hint" style="text-align:center;margin:24px 0 8px">Compartir · versión 3</p>
+  <p class="hint" style="text-align:center;margin:24px 0 8px">Compartir · versión 4</p>
 </main>
 <div id="toast"></div>
 
@@ -223,10 +224,21 @@
         <button class="btn" type="button" id="syncNowBtn">⟳ Sincronizar ahora</button>
         <button class="btn ghost danger" type="button" id="syncOff">Desconectar</button>
       </div>
+      <div class="row"><button class="btn ghost" type="button" id="pairBtn">📱 Conectar otro dispositivo</button></div>
+      <div id="pairBox" hidden style="text-align:center;margin-top:12px">
+        <div id="pairQr" style="background:#fff;display:inline-block;padding:10px;border-radius:10px;line-height:0"></div>
+        <p class="hint">Escanéalo con la cámara del celular (o del otro dispositivo) y abre el enlace: quedará
+          conectado solo. <b>Este código contiene tu acceso: no lo compartas con nadie.</b></p>
+        <div class="row" style="justify-content:center;margin-top:0">
+          <button class="btn small ghost" type="button" id="pairCopy">Copiar enlace</button>
+        </div>
+      </div>
     </div>
     <div id="syncSetup">
       <p class="hint" style="margin-top:0">Los datos se guardan en un repositorio <b>privado</b> de tu cuenta de GitHub.
         Conecta cada dispositivo (celular, PC…) con un token de acceso limitado a ese repositorio.</p>
+      <p class="hint"><b>¿Ya tienes otro dispositivo conectado?</b> Ahí abre ☁ → <b>📱 Conectar otro dispositivo</b>
+        y escanea el código con este. No hace falta escribir el token.</p>
       <label for="syncToken">Token de acceso de GitHub</label>
       <input type="text" id="syncToken" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
       <label for="syncRepo">Repositorio (opcional)</label>
@@ -261,6 +273,7 @@
 
 <script src="store.js"></script>
 <script src="sync.js"></script>
+<script src="qrcode.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -842,7 +855,19 @@
     if (cfg) $('syncInfo').innerHTML = `Conectado a <b>${esc(cfg.repo)}</b>.<br>Última sincronización: ${ago(st.last || cfg.last)}`
       + (st.status === 'sync' ? ' · sincronizando…' : '');
     $('syncErr').textContent = (st.status === 'error' || st.status === 'offline') ? st.msg : '';
+    // Aviso arriba: dispositivo sin conectar, o error de sincronización.
+    const w = $('syncWarn');
+    if (st.status === 'off') {
+      w.innerHTML = '☁ <b>Este dispositivo no está sincronizado</b>: lo que guardes aquí no aparecerá en tus otros dispositivos. <a href="#" data-open-sync>Conectar</a>';
+      w.classList.add('show');
+    } else if (st.status === 'error') {
+      w.innerHTML = '⚠ <b>No se pudo sincronizar:</b> ' + esc(st.msg) + ' <a href="#" data-open-sync>Revisar</a>';
+      w.classList.add('show');
+    } else w.classList.remove('show');
   }
+  $('syncWarn').addEventListener('click', (e) => {
+    if (e.target.matches('[data-open-sync]')) { e.preventDefault(); renderSync(); $('syncDlg').showModal(); }
+  });
   Sync.onState = renderSync;
   Sync.onData = () => load();
   $('syncBtn').onclick = () => { renderSync(); $('syncDlg').showModal(); };
@@ -859,6 +884,16 @@
     $('syncConnect').disabled = false;
   };
   $('syncNowBtn').onclick = () => Sync.now();
+  const appBase = location.origin + location.pathname;
+  $('pairBtn').onclick = () => {
+    const link = Sync.pairingLink(appBase);
+    if (!link) return;
+    const q = qrcode(0, 'L'); q.addData(link); q.make();
+    $('pairQr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 0 });
+    $('pairBox').hidden = !$('pairBox').hidden;
+  };
+  $('pairCopy').onclick = () => copy(Sync.pairingLink(appBase));
+  $('syncDlg').addEventListener('close', () => { $('pairBox').hidden = true; $('pairQr').innerHTML = ''; });
   $('syncOff').onclick = async () => {
     if (!confirm('¿Desconectar este dispositivo? Lo guardado aquí se conserva, pero dejará de sincronizarse.')) return;
     await Sync.disconnect(); renderSync();
@@ -871,6 +906,17 @@
   (async () => {
     lastBackup = (await Store.get('kv', 'lastBackup').catch(() => 0)) || 0;
     await Sync.load();
+    // Enlace de conexión (código QR de otro dispositivo): #conectar=<token>&repo=<repo>
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('conectar')) {
+      history.replaceState(null, '', location.pathname);  // quita el token de la dirección
+      const repo = h.get('repo') || '';
+      if (!(Sync.enabled() && Sync.config().repo === repo)) {
+        toast('Conectando…', 10000);
+        try { await Sync.connect(h.get('conectar'), repo); toast('¡Conectado! Sincronizando…', 3000); }
+        catch (e) { toast('No se pudo conectar: ' + e.message, 6000); }
+      }
+    }
     renderSync();
     await load();
     if (Sync.enabled()) Sync.now();

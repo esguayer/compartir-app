@@ -219,6 +219,10 @@ const Sync = (() => {
   api.now = syncNow;
   api.state = () => state;
   api.config = () => cfg && { repo: cfg.repo, user: cfg.user, last: cfg.last };
+  // Enlace para conectar otro dispositivo (lleva el token: solo para tus dispositivos).
+  // Va después de "#", así que no se envía a ningún servidor al abrirlo.
+  api.pairingLink = (base) => cfg &&
+    `${base}#conectar=${encodeURIComponent(cfg.token)}&repo=${encodeURIComponent(cfg.repo)}`;
   api.enabled = () => !!cfg;
   // Lo cambió el usuario en este dispositivo: hay que enviarlo.
   api.touch = async () => { await Store.put('kv', true, 'syncDirty').catch(() => {}); if (cfg) api.kick(); };
