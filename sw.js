@@ -3,7 +3,7 @@
 //  - Recibe lo que se comparte desde otras apps de Android (menú "Compartir") y lo guarda.
 importScripts('./store.js');
 
-const CACHE = 'compartir-movil-v7';
+const CACHE = 'compartir-movil-v8';
 const SHELL = ['./', './store.js', './sync.js', './qrcode.js', './manifest.webmanifest',
                './icon-192.png', './icon-512.png', './icon-maskable.png', './icon.svg'];
 const BASE = new URL('./', self.location).href;

@@ -1,102 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Ícono de Compartir: panda con casco, de cuerpo entero, cargando con esfuerzo
-       un gabinete de archivos lleno de papeles -->
+  <!-- Ícono de Compartir: panda con casco, de cerca y sonriendo; al fondo las dos flechas
+       en direcciones opuestas del ícono original -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#7dd3fc"/>
-      <stop offset="1" stop-color="#3b82f6"/>
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
     </linearGradient>
     <clipPath id="tile"><rect width="512" height="512" rx="112"/></clipPath>
-    <!-- hoja de papel -->
-    <g id="sheet">
-      <rect x="-20" y="-26" width="40" height="52" rx="4" fill="#fff" stroke="#cbd5e1" stroke-width="2.5"/>
-      <path d="M-11 -13 h22 M-11 -4 h22 M-11 5 h15" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round"/>
-    </g>
   </defs>
   <g clip-path="url(#tile)">
     <rect width="512" height="512" fill="url(#bg)"/>
     <g id="panda">
-      <!-- sombra en el piso -->
-      <ellipse cx="256" cy="482" rx="118" ry="13" fill="#1e3a8a" opacity=".25"/>
-
-      <!-- hojas volando -->
-      <use href="#sheet" transform="translate(112 118) rotate(-24) scale(.9)"/>
-      <use href="#sheet" transform="translate(402 98) rotate(21) scale(.85)"/>
-      <use href="#sheet" transform="translate(394 214) rotate(38) scale(.7)"/>
-      <use href="#sheet" transform="translate(120 222) rotate(-40) scale(.65)"/>
-
-      <!-- gabinete con sus papeles, un poco ladeado: se tambalea -->
-      <g transform="rotate(-5 256 218)">
-      <!-- montón de papeles saliendo por arriba del gabinete -->
-      <use href="#sheet" transform="translate(196 74) rotate(-22)"/>
-      <use href="#sheet" transform="translate(222 62) rotate(-9)"/>
-      <use href="#sheet" transform="translate(250 56) rotate(4)"/>
-      <use href="#sheet" transform="translate(278 62) rotate(14)"/>
-      <use href="#sheet" transform="translate(306 72) rotate(26)"/>
-      <use href="#sheet" transform="translate(238 78) rotate(-3)"/>
-      <use href="#sheet" transform="translate(268 80) rotate(9)"/>
-
-      <!-- gabinete de archivos -->
-      <rect x="172" y="92" width="168" height="126" rx="8" fill="#64748b"/>
-      <rect x="182" y="100" width="148" height="33" rx="5" fill="#cbd5e1"/>
-      <rect x="182" y="139" width="148" height="33" rx="5" fill="#cbd5e1"/>
-      <rect x="182" y="178" width="148" height="33" rx="5" fill="#cbd5e1"/>
-      <rect x="241" y="105" width="30" height="9" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
-      <rect x="241" y="144" width="30" height="9" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
-      <rect x="241" y="183" width="30" height="9" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
-      <rect x="240" y="119" width="32" height="7" rx="3.5" fill="#475569"/>
-      <rect x="240" y="158" width="32" height="7" rx="3.5" fill="#475569"/>
-      <rect x="240" y="197" width="32" height="7" rx="3.5" fill="#475569"/>
-      <!-- papeles que se salen por los costados -->
-      <use href="#sheet" transform="translate(344 156) rotate(62) scale(.75)"/>
-      <use href="#sheet" transform="translate(168 190) rotate(-66) scale(.7)"/>
+      <!-- flechas al fondo: arriba hacia la derecha, abajo hacia la izquierda -->
+      <g fill="#fff" opacity=".32">
+        <path d="M34 128 H392 V70 L486 150 L392 230 V172 H34 Z"/>
+        <path d="M478 342 H120 V284 L26 364 L120 444 V386 H478 Z"/>
       </g>
 
-      <!-- líneas de temblor (le cuesta trabajo) -->
-      <path d="M156 112 q-12 18 0 36 M144 120 q-9 12 0 22" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>
-      <path d="M356 112 q12 18 0 36 M368 120 q9 12 0 22" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>
-
-      <!-- piernas flexionadas -->
-      <ellipse cx="220" cy="440" rx="25" ry="32" fill="#1f2937" transform="rotate(32 220 440)"/>
-      <ellipse cx="292" cy="440" rx="25" ry="32" fill="#1f2937" transform="rotate(-32 292 440)"/>
-      <ellipse cx="196" cy="468" rx="29" ry="14" fill="#1f2937"/>
-      <ellipse cx="316" cy="468" rx="29" ry="14" fill="#1f2937"/>
-      <!-- cuerpo -->
-      <ellipse cx="256" cy="386" rx="64" ry="58" fill="#fff"/>
-      <!-- hombros negros (unen los brazos, como un panda de verdad) -->
-      <path d="M200 350 q56 -26 112 0 q-6 18 -18 22 q-38 -14 -76 0 q-12 -4 -18 -22 Z" fill="#1f2937"/>
-      <!-- brazos levantados sosteniendo el gabinete -->
-      <path d="M220 338 L195 226" stroke="#1f2937" stroke-width="34" stroke-linecap="round"/>
-      <path d="M292 338 L317 226" stroke="#1f2937" stroke-width="34" stroke-linecap="round"/>
-      <circle cx="193" cy="220" r="20" fill="#1f2937"/>
-      <circle cx="319" cy="220" r="20" fill="#1f2937"/>
-
+      <!-- hombros y pecho -->
+      <ellipse cx="256" cy="540" rx="206" ry="118" fill="#1f2937"/>
+      <ellipse cx="256" cy="560" rx="112" ry="104" fill="#fff"/>
       <!-- orejas -->
-      <circle cx="196" cy="266" r="17" fill="#1f2937"/>
-      <circle cx="316" cy="266" r="17" fill="#1f2937"/>
+      <circle cx="140" cy="236" r="42" fill="#1f2937"/>
+      <circle cx="372" cy="236" r="42" fill="#1f2937"/>
       <!-- cabeza -->
-      <circle cx="256" cy="294" r="60" fill="#fff"/>
-      <!-- manchas y ojos apretados por el esfuerzo -->
-      <ellipse cx="234" cy="300" rx="15" ry="19" fill="#1f2937" transform="rotate(25 234 300)"/>
-      <ellipse cx="278" cy="300" rx="15" ry="19" fill="#1f2937" transform="rotate(-25 278 300)"/>
-      <path d="M227 293 l10 6 l-10 6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M285 293 l-10 6 l10 6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="256" cy="304" r="136" fill="#fff"/>
+      <!-- manchas de los ojos -->
+      <ellipse cx="202" cy="312" rx="33" ry="42" fill="#1f2937" transform="rotate(28 202 312)"/>
+      <ellipse cx="310" cy="312" rx="33" ry="42" fill="#1f2937" transform="rotate(-28 310 312)"/>
+      <!-- ojos -->
+      <circle cx="207" cy="304" r="15" fill="#fff"/>
+      <circle cx="209" cy="306" r="10" fill="#111827"/>
+      <circle cx="213" cy="300.5" r="3.8" fill="#fff"/>
+      <circle cx="305" cy="304" r="15" fill="#fff"/>
+      <circle cx="303" cy="306" r="10" fill="#111827"/>
+      <circle cx="307" cy="300.5" r="3.8" fill="#fff"/>
       <!-- mejillas -->
-      <circle cx="219" cy="321" r="7.5" fill="#f9a8d4" opacity=".9"/>
-      <circle cx="293" cy="321" r="7.5" fill="#f9a8d4" opacity=".9"/>
-      <!-- nariz y dientes apretados -->
-      <ellipse cx="256" cy="317" rx="7" ry="5" fill="#1f2937"/>
-      <rect x="243" y="326" width="26" height="12" rx="5" fill="#fff" stroke="#1f2937" stroke-width="2.5"/>
-      <path d="M244.5 332 h23 M251 327.5 v9 M256 327.5 v9 M261 327.5 v9" stroke="#1f2937" stroke-width="1.6"/>
-      <!-- casco (el gabinete se apoya en él) -->
-      <path d="M206 266 A50 50 0 0 1 306 266 Z" fill="#facc15"/>
-      <rect x="249" y="218" width="14" height="46" rx="6" fill="#fde047"/>
-      <ellipse cx="229" cy="241" rx="9" ry="5" fill="#fff" opacity=".45" transform="rotate(-35 229 241)"/>
-      <rect x="194" y="258" width="124" height="14" rx="7" fill="#eab308"/>
-      <!-- gotas de sudor -->
-      <path d="M180 278 q10 14 0 21 q-10 -7 0 -21 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M334 284 q9 13 0 19 q-9 -6 0 -19 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M344 310 q6 9 0 13 q-6 -4 0 -13 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="170" cy="358" r="17" fill="#f9a8d4" opacity=".9"/>
+      <circle cx="342" cy="358" r="17" fill="#f9a8d4" opacity=".9"/>
+      <!-- nariz -->
+      <ellipse cx="256" cy="340" rx="15" ry="10" fill="#1f2937"/>
+      <!-- sonrisa con la boca abierta -->
+      <path d="M226 360 Q256 368 286 360 Q282 398 256 400 Q230 398 226 360 Z" fill="#7f1d1d" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M238 388 Q256 374 274 388 Q266 398 256 398.5 Q246 398 238 388 Z" fill="#f472b6"/>
+      <!-- casco -->
+      <path d="M144 236 A112 112 0 0 1 368 236 Z" fill="#facc15"/>
+      <rect x="242" y="126" width="28" height="108" rx="12" fill="#fde047"/>
+      <ellipse cx="190" cy="180" rx="22" ry="11" fill="#fff" opacity=".45" transform="rotate(-38 190 180)"/>
+      <rect x="120" y="222" width="272" height="32" rx="16" fill="#eab308"/>
     </g>
   </g>
 </svg>
