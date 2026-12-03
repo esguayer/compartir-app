@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícono de Compartir: panda con casco de construcción cargando archivos -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7dd3fc"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <g id="panda">
+      <!-- cuerpo -->
+      <ellipse cx="256" cy="478" rx="150" ry="122" fill="#fff"/>
+      <!-- brazos -->
+      <ellipse cx="166" cy="446" rx="38" ry="62" fill="#1f2937" transform="rotate(-18 166 446)"/>
+      <ellipse cx="346" cy="446" rx="38" ry="62" fill="#1f2937" transform="rotate(18 346 446)"/>
+      <!-- orejas -->
+      <circle cx="152" cy="192" r="36" fill="#1f2937"/>
+      <circle cx="360" cy="192" r="36" fill="#1f2937"/>
+      <!-- cabeza -->
+      <circle cx="256" cy="258" r="118" fill="#fff"/>
+      <!-- manchas de los ojos -->
+      <ellipse cx="208" cy="266" rx="29" ry="37" fill="#1f2937" transform="rotate(28 208 266)"/>
+      <ellipse cx="304" cy="266" rx="29" ry="37" fill="#1f2937" transform="rotate(-28 304 266)"/>
+      <!-- ojos -->
+      <circle cx="212" cy="260" r="13" fill="#fff"/>
+      <circle cx="214" cy="262" r="8.5" fill="#111827"/>
+      <circle cx="217.5" cy="257.5" r="3.2" fill="#fff"/>
+      <circle cx="300" cy="260" r="13" fill="#fff"/>
+      <circle cx="298" cy="262" r="8.5" fill="#111827"/>
+      <circle cx="301.5" cy="257.5" r="3.2" fill="#fff"/>
+      <!-- mejillas -->
+      <circle cx="184" cy="306" r="14" fill="#f9a8d4" opacity=".85"/>
+      <circle cx="328" cy="306" r="14" fill="#f9a8d4" opacity=".85"/>
+      <!-- nariz y boca -->
+      <ellipse cx="256" cy="298" rx="13" ry="9" fill="#1f2937"/>
+      <path d="M243 311 q6.5 9 13 0 q6.5 9 13 0" fill="none" stroke="#1f2937" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- casco -->
+      <path d="M158 192 A98 98 0 0 1 354 192 Z" fill="#facc15"/>
+      <rect x="244" y="96" width="24" height="94" rx="10" fill="#fde047"/>
+      <ellipse cx="206" cy="146" rx="18" ry="9" fill="#fff" opacity=".45" transform="rotate(-35 206 146)"/>
+      <rect x="132" y="180" width="248" height="28" rx="14" fill="#eab308"/>
+      <!-- hojas -->
+      <g transform="translate(0 18)">
+      <g transform="rotate(-9 250 380)">
+        <rect x="196" y="322" width="108" height="118" rx="9" fill="#fff" stroke="#cbd5e1" stroke-width="4"/>
+      </g>
+      <g transform="rotate(7 262 376)">
+        <rect x="212" y="318" width="108" height="118" rx="9" fill="#fff" stroke="#cbd5e1" stroke-width="4"/>
+        <path d="M232 342 h66 M232 360 h66 M232 378 h46" stroke="#93c5fd" stroke-width="7" stroke-linecap="round"/>
+      </g>
+      </g>
+      <!-- carpeta -->
+      <path d="M176 378 a10 10 0 0 1 10 -10 h44 a10 10 0 0 1 8 4 l8 10 h80 a10 10 0 0 1 10 10 v70 a12 12 0 0 1 -12 12 h-136 a12 12 0 0 1 -12 -12 Z" fill="#f97316"/>
+      <rect x="176" y="398" width="160" height="76" rx="12" fill="#fb923c"/>
+      <!-- patitas sujetando la carpeta -->
+      <ellipse cx="184" cy="424" rx="24" ry="30" fill="#1f2937"/>
+      <ellipse cx="328" cy="424" rx="24" ry="30" fill="#1f2937"/>
+    </g>
+  </g>
+</svg>
