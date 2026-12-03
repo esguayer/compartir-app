@@ -3,13 +3,16 @@
 //  - Recibe lo que se comparte desde otras apps de Android (menú "Compartir") y lo guarda.
 importScripts('./store.js');
 
-const CACHE = 'compartir-movil-v2';
+const CACHE = 'compartir-movil-v3';
 const SHELL = ['./', './store.js', './sync.js', './manifest.webmanifest',
                './icon-192.png', './icon-512.png', './icon-maskable.png'];
 const BASE = new URL('./', self.location).href;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' = siempre de GitHub, nunca una copia vieja del navegador.
+  e.waitUntil(caches.open(CACHE)
+    .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
@@ -17,6 +20,19 @@ self.addEventListener('activate', (e) => {
     await self.clients.claim();
   })());
 });
+
+// Con internet abre siempre la versión más reciente; sin internet (o si tarda), la guardada.
+async function fresh(event, key) {
+  const cache = await caches.open(CACHE);
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(key, { cache: 'no-cache', signal: ctl.signal });
+    clearTimeout(timer);
+    if (r.ok) { event.waitUntil(cache.put(key, r.clone())); return r; }
+  } catch (e) { /* sin internet */ }
+  return (await cache.match(key, { ignoreSearch: true })) || fetch(key);
+}
 
 // Responde con la copia guardada y la actualiza en segundo plano (si hay internet).
 async function fromCache(event, key) {
@@ -68,6 +84,7 @@ self.addEventListener('fetch', (event) => {
   const rel = './' + url.pathname.slice(new URL(BASE).pathname.length);
   if (req.method === 'POST' && rel === './compartir') return event.respondWith(handleShare(req));
   if (req.method !== 'GET') return;
-  if (rel === './' || rel === './index.html') return event.respondWith(fromCache(event, './'));
+  if (rel === './' || rel === './index.html') return event.respondWith(fresh(event, './'));
+  if (rel === './store.js' || rel === './sync.js') return event.respondWith(fresh(event, rel));
   if (SHELL.includes(rel)) return event.respondWith(fromCache(event, rel));
 });
