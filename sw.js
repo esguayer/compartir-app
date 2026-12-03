@@ -3,8 +3,8 @@
 //  - Recibe lo que se comparte desde otras apps de Android (menú "Compartir") y lo guarda.
 importScripts('./store.js');
 
-const CACHE = 'compartir-movil-v1';
-const SHELL = ['./', './store.js', './manifest.webmanifest',
+const CACHE = 'compartir-movil-v2';
+const SHELL = ['./', './store.js', './sync.js', './manifest.webmanifest',
                './icon-192.png', './icon-512.png', './icon-maskable.png'];
 const BASE = new URL('./', self.location).href;
 
@@ -41,7 +41,7 @@ async function handleShare(request) {
     const t = Date.now();
     if (uniq.length || title) {
       try {
-        await Store.put('items', { id: newId(), type: 'text', title, cat: '', text: uniq.join('\n'), t });
+        await Store.put('items', { id: newId(), type: 'text', title, cat: '', text: uniq.join('\n'), t, u: t });
         saved++;
       } catch (e) { fail++; }
     }
@@ -49,13 +49,15 @@ async function handleShare(request) {
       if (!(f instanceof File)) continue;
       try {
         await Store.putFile({ id: newId(), type: 'file', name: f.name || 'archivo', title: '', cat: '',
-                              mime: f.type || '', size: f.size, t }, f);
+                              mime: f.type || '', size: f.size, t, u: t,
+                              localOnly: f.size > 50 * 1024 * 1024 || undefined }, f);
         saved++;
       } catch (e) { fail++; }
     }
   } catch (e) {
     fail++;
   }
+  if (saved) await Store.put('kv', true, 'syncDirty').catch(() => {});  // la app lo enviará al abrirse
   return Response.redirect(`${BASE}?guardados=${saved}&fallidos=${fail}`, 303);
 }
 

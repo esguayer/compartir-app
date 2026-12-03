@@ -127,7 +127,8 @@
   <h1>Compartir</h1>
   <button id="install" type="button" hidden>⬇ Instalar app</button>
   <button id="fsToggle" type="button" hidden title="Pantalla completa">⛶</button>
-  <button id="backupBtn" type="button" title="Copia de seguridad">💾 Copia</button>
+  <button id="syncBtn" type="button" title="Sincronización">☁ Sincronizar</button>
+  <button id="backupBtn" type="button" title="Copia de seguridad">💾</button>
 </header>
 
 <main>
@@ -210,6 +211,42 @@
   </form>
 </dialog>
 
+<dialog id="syncDlg">
+  <form method="dialog">
+    <h3>☁ Sincronización</h3>
+    <div id="syncOn">
+      <p id="syncInfo"></p>
+      <p class="hint">Todo lo que guardes aquí aparece solo en tus otros dispositivos conectados al mismo
+        repositorio (y viceversa). Sin internet se guarda en este dispositivo y se envía al volver la conexión.</p>
+      <div class="row">
+        <button class="btn" type="button" id="syncNowBtn">⟳ Sincronizar ahora</button>
+        <button class="btn ghost danger" type="button" id="syncOff">Desconectar</button>
+      </div>
+    </div>
+    <div id="syncSetup">
+      <p class="hint" style="margin-top:0">Los datos se guardan en un repositorio <b>privado</b> de tu cuenta de GitHub.
+        Conecta cada dispositivo (celular, PC…) con un token de acceso limitado a ese repositorio.</p>
+      <label for="syncToken">Token de acceso de GitHub</label>
+      <input type="text" id="syncToken" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+      <label for="syncRepo">Repositorio (opcional)</label>
+      <input type="text" id="syncRepo" placeholder="usuario/compartir-datos" autocomplete="off" spellcheck="false">
+      <details style="margin-top:10px">
+        <summary class="hint">¿Cómo creo el token?</summary>
+        <ol class="hint" style="padding-left:18px">
+          <li>En GitHub: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
+          <li>Nombre: <b>Compartir</b>. Vencimiento: el más largo que permita.</li>
+          <li>Repository access: <b>Only select repositories</b> → <b>compartir-datos</b>.</li>
+          <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+          <li><b>Generate token</b>, cópialo y pégalo aquí.</li>
+        </ol>
+      </details>
+      <div class="row"><button class="btn" type="button" id="syncConnect">Conectar</button></div>
+    </div>
+    <p class="hint" id="syncErr" style="color:var(--danger)"></p>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" value="close">Cerrar</button></div>
+  </form>
+</dialog>
+
 <dialog id="viewer">
   <form method="dialog">
     <div id="viewBody"></div>
@@ -222,6 +259,7 @@
 </dialog>
 
 <script src="store.js"></script>
+<script src="sync.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -279,14 +317,21 @@
     cats.sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
     if (filter !== 'all' && filter !== 'none' && !cats.some(c => c.id === filter)) filter = 'all';
   }
-  async function blobUrl(id) {
-    if (!blobUrls.has(id)) {
-      const b = await Store.get('blobs', id);
+  // URL del contenido de un archivo; si no está en este dispositivo, se baja de la sincronización.
+  async function blobUrl(it) {
+    if (!blobUrls.has(it.id)) {
+      let b = await Store.get('blobs', it.id);
+      if (!b && it.fsha && Sync.enabled()) {
+        try { b = await Sync.fetchFile(it); } catch (e) { return ''; }
+      }
       if (!b) return '';
-      blobUrls.set(id, URL.createObjectURL(b));
+      blobUrls.set(it.id, URL.createObjectURL(b));
     }
-    return blobUrls.get(id);
+    return blobUrls.get(it.id);
   }
+  const missingMsg = (it) => it.localOnly
+    ? 'Archivo muy grande para sincronizar: solo está en el dispositivo donde se guardó.'
+    : Sync.enabled() ? 'No se pudo descargar el archivo (¿sin internet?).' : 'No se encontró el archivo.';
   function forget(id) {
     if (blobUrls.has(id)) { URL.revokeObjectURL(blobUrls.get(id)); blobUrls.delete(id); }
   }
@@ -296,10 +341,13 @@
     const text = $('text').value.replace(/^\n+|\n+$/g, '');
     const title = $('title').value.trim();
     if (!text.trim() && !title) { $('text').focus(); return; }
-    const it = { id: newId(), type: 'text', title, cat: $('composerCat').value, text, t: Date.now() };
-    try { await Store.put('items', it); } catch (e) { return fail(e); }
+    const now = Date.now();
+    const it = { id: newId(), type: 'text', title, cat: $('composerCat').value, text, t: now, u: now };
+    $('text').value = ''; $('title').value = '';  // antes de guardar, por si se escribe otra cosa enseguida
+    try { await Store.put('items', it); }
+    catch (e) { $('text').value = text; $('title').value = title; return fail(e); }
+    Sync.touch();
     items.unshift(it); fresh.add(it.id);
-    $('text').value = ''; $('title').value = '';
     render(); toast('Guardado');
   }
   $('saveText').onclick = saveText;
@@ -315,11 +363,12 @@
     for (let i = 0; i < list.length; i++) {
       const f = list[i];
       const it = { id: newId(), type: 'file', name: names[i] || f.name || 'archivo', title, cat,
-                   mime: f.type || '', size: f.size, t: Date.now() };
+                   mime: f.type || '', size: f.size, t: Date.now(), u: Date.now() };
+      if (f.size > Sync.MAX_FILE) it.localOnly = true;
       try { await Store.putFile(it, f); items.unshift(it); fresh.add(it.id); ok++; }
       catch (e) { fail(e); }
     }
-    if (ok) { render(); toast(ok > 1 ? `${ok} archivos guardados` : 'Archivo guardado'); }
+    if (ok) { render(); Sync.touch(); toast(ok > 1 ? `${ok} archivos guardados` : 'Archivo guardado'); }
   }
   $('pickFiles').onclick = () => $('files').click();
   $('files').onchange = () => { addFiles([...$('files').files]); $('files').value = ''; };
@@ -353,8 +402,8 @@
     catch { toast('No se pudo copiar'); }
   }
   async function download(it) {
-    const url = await blobUrl(it.id);
-    if (!url) return toast('No se encontró el archivo');
+    const url = await blobUrl(it);
+    if (!url) return toast(missingMsg(it), 3500);
     const a = document.createElement('a');
     a.href = url; a.download = it.name; document.body.appendChild(a); a.click(); a.remove();
   }
@@ -365,8 +414,9 @@
         await navigator.share({ title: it.title || undefined, text: it.text || it.title });
         return;
       }
-      const b = await Store.get('blobs', it.id);
-      if (!b) return toast('No se encontró el archivo');
+      let b = await Store.get('blobs', it.id);
+      if (!b && await blobUrl(it)) b = await Store.get('blobs', it.id);
+      if (!b) return toast(missingMsg(it), 3500);
       const file = new File([b], it.name, { type: it.mime || b.type || 'application/octet-stream' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: it.title || it.name });
@@ -382,8 +432,8 @@
   // ---------- visor ----------
   let viewing = null;
   async function view(it) {
-    const url = await blobUrl(it.id);
-    if (!url) return toast('No se encontró el archivo');
+    const url = await blobUrl(it);
+    if (!url) return toast(missingMsg(it), 3500);
     viewing = it;
     const m = it.mime || '';
     let html = `<div class="vtitle">${esc(it.title || it.name)}</div>`;
@@ -447,7 +497,9 @@
   };
 
   async function saveCat(c) {
+    c = Object.assign({}, c, { u: Date.now() });
     try { await Store.put('cats', c); } catch (e) { return fail(e); }
+    Sync.touch();
     const old = cats.find(x => x.id === c.id);
     if (old) Object.assign(old, c); else cats.push(c);
     sortAll(); render();
@@ -497,6 +549,7 @@
     const n = items.filter(i => i.cat === c.id).length;
     if (!confirm(`¿Borrar la categoría “${c.name}”?` + (n ? `\nSus ${n} elemento(s) NO se borran: quedan sin categoría.` : ''))) return;
     try { await Store.delCat(c.id, items); } catch (err) { return fail(err); }
+    Sync.touch();
     cats = cats.filter(x => x.id !== c.id);
     items.forEach(i => { if (i.cat === c.id) i.cat = ''; });
     sortAll(); render(); renderCatList();
@@ -516,15 +569,17 @@
   $('editor').addEventListener('close', async () => {
     const it = editing; editing = null;
     if (!it || $('editor').returnValue !== 'ok') return;
-    const upd = Object.assign({}, it, { title: $('edTitle').value.trim(), cat: $('edCat').value });
+    const upd = Object.assign({}, it, { title: $('edTitle').value.trim(), cat: $('edCat').value, u: Date.now() });
     if (it.type === 'text') upd.text = $('edText').value.replace(/^\n+|\n+$/g, '');
     try { await Store.put('items', upd); } catch (e) { return fail(e); }
+    Sync.touch();
     Object.assign(items.find(i => i.id === it.id) || it, upd); render();
   });
 
   // ---------- borrar ----------
   async function del(ids) {
     try { await Store.delItems(ids); } catch (e) { return fail(e); }
+    Sync.touch();
     const set = new Set(ids);
     items = items.filter(i => !set.has(i.id));
     ids.forEach(forget);
@@ -593,7 +648,7 @@
         <button class="btn small ghost danger" data-a="del">Borrar</button></div>`;
       el.innerHTML = html;
       const img = el.querySelector('img.thumb');
-      if (img) blobUrl(it.id).then(u => { if (u) img.src = u; else img.replaceWith(Object.assign(document.createElement('div'), { className: 'hint', textContent: 'Archivo no encontrado' })); });
+      if (img) blobUrl(it).then(u => { if (u) img.src = u; else img.replaceWith(Object.assign(document.createElement('div'), { className: 'hint', textContent: missingMsg(it) })); });
       el.addEventListener('click', (e) => {
         const a = e.target.dataset?.a;
         if (a === 'copy') copy(it.text || it.title);
@@ -670,11 +725,12 @@
       for (const c of data.cats || []) {
         if (!c || !c.id || !c.name) continue;
         if (!cats.some(x => x.id === c.id)) nCats++;
-        await Store.put('cats', { id: c.id, name: String(c.name).slice(0, 60), color: KEYS.includes(c.color) ? c.color : colorOf(c) });
+        await Store.put('cats', { id: c.id, name: String(c.name).slice(0, 60), color: KEYS.includes(c.color) ? c.color : colorOf(c), u: +c.u || Date.now() });
       }
       for (const raw of data.items) {
         if (!raw || !raw.id || haveIds.has(raw.id)) continue;
-        const base = { id: String(raw.id), title: String(raw.title || ''), cat: String(raw.cat || ''), t: +raw.t || Date.now() };
+        const t = +raw.t || Date.now();
+        const base = { id: String(raw.id), title: String(raw.title || ''), cat: String(raw.cat || ''), t, u: +raw.u || t };
         if (raw.type === 'text') {
           await Store.put('items', Object.assign(base, { type: 'text', text: String(raw.text || '') }));
           nItems++;
@@ -687,6 +743,7 @@
         }
       }
       await load();
+      Sync.touch();
       toast(`Importado: ${nItems} elemento${nItems === 1 ? '' : 's'}, ${nCats} categoría${nCats === 1 ? '' : 's'}`
             + (missing ? ` · ${missing} archivo(s) no venían en la copia` : ''), 5000);
       $('backupDlg').close();
@@ -699,7 +756,7 @@
   function renderBackupWarn() {
     const b = $('backupWarn');
     const days = lastBackup ? (Date.now() - lastBackup) / 864e5 : Infinity;
-    if (items.length >= 5 && days > 30) {
+    if (items.length >= 5 && days > 30 && !Sync.enabled()) {
       b.innerHTML = `💾 ${lastBackup ? `Tu última copia de seguridad fue hace ${Math.floor(days)} días.` : 'Aún no tienes copia de seguridad.'}
         Todo está guardado solo en este dispositivo. <a href="#" id="backupNow">Hacer una copia</a>`;
       b.classList.add('show');
@@ -765,9 +822,57 @@
     history.replaceState(null, '', location.pathname);
   }
 
+  // ---------- sincronización ----------
+  function ago(t) {
+    if (!t) return 'nunca';
+    const s = Math.round((Date.now() - t) / 1000);
+    if (s < 60) return 'hace un momento';
+    if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+    return new Date(t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+  }
+  function renderSync() {
+    const st = Sync.state(), cfg = Sync.config();
+    const label = { off: '☁ Sincronizar', idle: '☁', sync: '☁ ⟳', ok: '☁ ✓', offline: '☁ ⏸', error: '☁ ⚠' }[st.status] || '☁';
+    $('syncBtn').textContent = label;
+    $('syncBtn').title = { off: 'Activar sincronización', sync: 'Sincronizando…', ok: 'Sincronizado',
+                           offline: 'Sin internet', error: 'Error de sincronización' }[st.status] || 'Sincronización';
+    $('syncOn').style.display = cfg ? '' : 'none';
+    $('syncSetup').style.display = cfg ? 'none' : '';
+    if (cfg) $('syncInfo').innerHTML = `Conectado a <b>${esc(cfg.repo)}</b>.<br>Última sincronización: ${ago(st.last || cfg.last)}`
+      + (st.status === 'sync' ? ' · sincronizando…' : '');
+    $('syncErr').textContent = (st.status === 'error' || st.status === 'offline') ? st.msg : '';
+  }
+  Sync.onState = renderSync;
+  Sync.onData = () => load();
+  $('syncBtn').onclick = () => { renderSync(); $('syncDlg').showModal(); };
+  $('syncConnect').onclick = async () => {
+    const token = $('syncToken').value.trim();
+    if (!token) { $('syncToken').focus(); return; }
+    $('syncConnect').disabled = true; $('syncErr').textContent = 'Conectando…';
+    try {
+      await Sync.connect(token, $('syncRepo').value);
+      $('syncToken').value = '';
+      toast('Conectado. Sincronizando…');
+      renderSync();
+    } catch (e) { $('syncErr').textContent = e.message; }
+    $('syncConnect').disabled = false;
+  };
+  $('syncNowBtn').onclick = () => Sync.now();
+  $('syncOff').onclick = async () => {
+    if (!confirm('¿Desconectar este dispositivo? Lo guardado aquí se conserva, pero dejará de sincronizarse.')) return;
+    await Sync.disconnect(); renderSync();
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Sync.enabled()) Sync.now(); });
+  window.addEventListener('online', () => { if (Sync.enabled()) Sync.now(); });
+  setInterval(() => { if (!document.hidden && Sync.enabled()) Sync.now(); }, 30000);
+  setInterval(() => { if ($('syncDlg').open) renderSync(); }, 15000);
+
   (async () => {
     lastBackup = (await Store.get('kv', 'lastBackup').catch(() => 0)) || 0;
+    await Sync.load();
+    renderSync();
     await load();
+    if (Sync.enabled()) Sync.now();
   })();
 })();
 </script>
