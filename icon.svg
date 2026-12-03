@@ -22,11 +22,13 @@
     <g id="panda">
       <!-- flechas a la derecha: arriba hacia la derecha, abajo hacia la izquierda -->
       <g fill="#fff" opacity=".9">
-        <!-- mismas medidas: 144 de largo, cuerpo de 44 de alto, punta de 76 x 128 -->
-        <path d="M350 136 H418 V94 L494 158 L418 222 V180 H350 Z"/>
-        <path d="M494 322 H426 V280 L350 344 L426 408 V366 H494 Z"/>
+        <!-- mismas medidas: 176 de largo, cuerpo de 54 de alto, punta de 92 x 156 -->
+        <path d="M318 148 H402 V97 L494 175 L402 253 V202 H318 Z"/>
+        <path d="M494 338 H410 V287 L318 365 L410 443 V392 H494 Z"/>
       </g>
 
+      <!-- el panda, un poco más chico (anclado abajo a la izquierda) -->
+      <g transform="translate(150 512) scale(.86) translate(-150 -512)">
       <!-- hombros: banda negra sobre los hombros y pecho blanco bajo el cuello -->
       <path d="M-40 512 C-30 450 40 418 110 414 L262 414 C332 418 402 450 412 512 Z" fill="url(#black)"/>
       <path d="M96 512 C100 470 136 440 186 440 C236 440 272 470 276 512 Z" fill="#f3f4f6"/>
@@ -74,6 +76,7 @@
       <rect x="172" y="124" width="28" height="110" rx="12" fill="#fde047"/>
       <ellipse cx="116" cy="180" rx="22" ry="11" fill="#fff" opacity=".45" transform="rotate(-38 116 180)"/>
       <rect x="46" y="222" width="280" height="32" rx="16" fill="#eab308"/>
+      </g>
     </g>
   </g>
 </svg>
