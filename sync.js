@@ -1,7 +1,7 @@
 // Sincronización con un repositorio PRIVADO de GitHub.
 //
 // En el repositorio:
-//   datos.json          {version, items, cats, deleted}  (textos, fichas de archivos, categorías)
+//   datos.json          {version, items, cats, deleted, devices}  (textos, archivos, categorías, dispositivos)
 //   archivos/<id>       contenido de cada archivo
 //
 // Cada registro lleva "u" (última modificación). Al sincronizar se mezclan los dos lados y gana
@@ -11,7 +11,9 @@ const Sync = (() => {
   const API = self.SYNC_API || 'https://api.github.com';  // SYNC_API solo para pruebas
   const MAX_FILE = 50 * 1024 * 1024;     // archivos más grandes se quedan solo en el dispositivo
   const PREFETCH_MAX = 25 * 1024 * 1024; // se descargan solos para verlos sin conexión
+  const SEEN_EVERY = 6 * 3600 * 1000;    // cada cuánto un dispositivo anota "sigue activo"
   let cfg = null;                        // {token, repo, user, etag, last}
+  let me = { id: '', name: '' };         // este dispositivo
   let running = false, again = false;
   let state = { status: 'off', msg: '', last: 0 };
   const api = { MAX_FILE, onState: () => {}, onData: () => {} };
@@ -55,6 +57,7 @@ const Sync = (() => {
       items: Array.isArray(d.items) ? d.items.filter((i) => i && i.id) : [],
       cats: Array.isArray(d.cats) ? d.cats.filter((c) => c && c.id) : [],
       deleted: d.deleted && typeof d.deleted === 'object' ? d.deleted : {},
+      devices: d.devices && typeof d.devices === 'object' ? d.devices : {},
     };
   }
 
@@ -116,7 +119,18 @@ const Sync = (() => {
       }
       return [...m.values()].filter((r) => !(deleted[r.id] >= ver(r)));
     };
-    return { version: 1, items: pick(A.items, B.items), cats: pick(A.cats, B.cats), deleted };
+    // Dispositivos {id: {name, u, last}}: el nombre más reciente y la última actividad mayor.
+    const devices = {};
+    for (const src of [A.devices || {}, B.devices || {}]) {
+      for (const [id, d] of Object.entries(src)) {
+        const o = devices[id];
+        if (!o) { devices[id] = Object.assign({}, d); continue; }
+        if ((d.u || 0) > (o.u || 0)) { o.name = d.name; o.u = d.u; }
+        o.last = Math.max(o.last || 0, d.last || 0);
+      }
+    }
+    for (const id of Object.keys(devices)) if (deleted[id] >= (devices[id].last || 0)) delete devices[id];
+    return { version: 1, items: pick(A.items, B.items), cats: pick(A.cats, B.cats), deleted, devices };
   }
   // Texto canónico para comparar estados.
   function canon(v) {
@@ -129,12 +143,13 @@ const Sync = (() => {
     items: [...S.items].sort((a, b) => a.id < b.id ? -1 : 1),
     cats: [...S.cats].sort((a, b) => a.id < b.id ? -1 : 1),
     deleted: S.deleted,
+    devices: S.devices || {},
   });
 
   async function localState() {
-    const [items, cats, deleted] = await Promise.all([
-      Store.all('items'), Store.all('cats'), Store.get('kv', 'deleted')]);
-    return { version: 1, items, cats, deleted: deleted || {} };
+    const [items, cats, deleted, devices] = await Promise.all([
+      Store.all('items'), Store.all('cats'), Store.get('kv', 'deleted'), Store.get('kv', 'devices')]);
+    return { version: 1, items, cats, deleted: deleted || {}, devices: devices || {} };
   }
   // Guarda el resultado sin pisar lo que se haya agregado en el dispositivo mientras tanto.
   async function applyLocal(M) {
@@ -147,6 +162,7 @@ const Sync = (() => {
       for (const c of F.cats) g('cats').put(c);
       for (const id of Object.keys(F.deleted)) { g('items').delete(id); g('cats').delete(id); g('blobs').delete(id); }
       g('kv').put(F.deleted, 'deleted');
+      g('kv').put(F.devices, 'devices');
     });
     return { changedHere, changedLocal: stable(F) !== before };
   }
@@ -166,6 +182,11 @@ const Sync = (() => {
         if (!remote) break;  // nada nuevo en ningún lado
         const R = remote.data;
         const M = mergeState(await localState(), R);
+        // Este dispositivo aparece en la lista (y anota su actividad, como mucho cada 6 h).
+        const mine = M.devices[me.id];
+        if (me.id && (!mine || mine.name !== me.name || Date.now() - (mine.last || 0) > SEEN_EVERY)) {
+          M.devices[me.id] = { name: me.name, u: mine && mine.name === me.name ? mine.u : Date.now(), last: Date.now() };
+        }
         // Primero los archivos, para que datos.json nunca apunte a uno que no existe.
         for (const it of M.items) {
           if (it.type !== 'file' || it.fsha || it.localOnly) continue;
@@ -233,7 +254,45 @@ const Sync = (() => {
     await Store.put('blobs', b, it.id);
     return b;
   };
+  // ---------- dispositivos ----------
+  function guessName() {
+    const ua = navigator.userAgent;
+    if (/Android/i.test(ua)) return 'Celular Android';
+    if (/iPhone/i.test(ua)) return 'iPhone';
+    if (/iPad/i.test(ua)) return 'iPad';
+    if (/Windows/i.test(ua)) return 'PC Windows';
+    if (/Macintosh/i.test(ua)) return 'Mac';
+    if (/Linux/i.test(ua)) return 'PC Linux';
+    return 'Navegador';
+  }
+  async function loadMe() {
+    me.id = await Store.get('kv', 'deviceId').catch(() => '') || '';
+    if (!me.id) { me.id = 'dev-' + newId(); await Store.put('kv', me.id, 'deviceId').catch(() => {}); }
+    me.name = await Store.get('kv', 'deviceName').catch(() => '') || guessName();
+  }
+  // Lista de dispositivos conectados: [{id, name, last, mine}], el actual primero.
+  api.devices = async () => {
+    const d = (await Store.get('kv', 'devices').catch(() => null)) || {};
+    if (!d[me.id]) d[me.id] = { name: me.name, last: cfg ? cfg.last : 0 };
+    return Object.entries(d).map(([id, x]) => ({ id, name: id === me.id ? me.name : x.name, last: x.last || 0, mine: id === me.id }))
+      .sort((a, b) => (b.mine - a.mine) || (b.last - a.last));
+  };
+  api.renameDevice = async (name) => {
+    me.name = String(name).trim().slice(0, 40) || guessName();
+    await Store.put('kv', me.name, 'deviceName');
+    await api.touch();
+  };
+  // Quita un dispositivo de la lista (si sigue usándose, vuelve a aparecer).
+  api.forgetDevice = async (id) => {
+    const del = (await Store.get('kv', 'deleted').catch(() => null)) || {};
+    const devs = (await Store.get('kv', 'devices').catch(() => null)) || {};
+    del[id] = Date.now(); delete devs[id];
+    await Store.put('kv', del, 'deleted'); await Store.put('kv', devs, 'devices');
+    await api.touch();
+  };
+
   api.load = async () => {
+    await loadMe();
     cfg = (await Store.get('kv', 'sync').catch(() => null)) || null;
     setState({ status: cfg ? 'idle' : 'off', last: cfg ? cfg.last || 0 : 0 });
     return cfg;
