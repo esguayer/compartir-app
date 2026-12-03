@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2937">
+<title>Compartir</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280;
+    --line: #e5e7eb; --accent: #2563eb; --accent-2: #1d4ed8; --danger: #dc2626;
+    --pc: #0f766e; --tel: #7c3aed; --warn-bg: #fef3c7; --warn: #92400e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0f17; --card: #161b26; --text: #e5e7eb; --muted: #9ca3af;
+            --line: #263041; --accent: #3b82f6; --accent-2: #60a5fa;
+            --warn-bg: #3a2a0a; --warn: #fcd34d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { background: #1f2937; color: #fff; padding: 12px 16px; display: flex;
+           padding-top: max(12px, env(safe-area-inset-top));
+           align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  header button { background: transparent; color: #fff; border: 1px solid #4b5563;
+                  border-radius: 8px; padding: 6px 10px; font-size: 14px; cursor: pointer; }
+  main { max-width: 860px; margin: 0 auto; padding: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+          padding: 14px; margin-bottom: 14px; }
+  .banner { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 14px;
+            margin-bottom: 14px; font-size: 14px; display: none; }
+  .banner.show { display: block; }
+  input[type=text], input[type=search], select, textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+    font: inherit; background: var(--bg); color: var(--text); }
+  textarea { min-height: 84px; resize: vertical; }
+  #title { margin-bottom: 8px; font-weight: 600; }
+  select { width: auto; max-width: 100%; padding: 9px 10px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .btn { border: 0; border-radius: 10px; padding: 11px 16px; font: inherit; font-weight: 600;
+         cursor: pointer; background: var(--accent); color: #fff; display: inline-flex;
+         align-items: center; gap: 6px; text-decoration: none; }
+  .btn:hover { background: var(--accent-2); }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn.small { padding: 6px 10px; font-size: 14px; font-weight: 500; }
+  .btn.danger { color: var(--danger); }
+  .grow { flex: 1; }
+  #drop { border: 2px dashed var(--line); border-radius: 12px; padding: 18px; text-align: center;
+          color: var(--muted); margin-top: 10px; }
+  #drop.over { border-color: var(--accent); color: var(--accent); background: rgba(37,99,235,.06); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 99px;
+          padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: .7; margin-left: 4px; }
+  .chip.cc { display: inline-flex; align-items: center; gap: 6px; }
+  .chip.cc::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .chip.cc.on { background: color-mix(in srgb, var(--c) 20%, var(--card)); border-color: var(--c);
+                color: var(--text); font-weight: 600; }
+  .chip.manage { color: var(--muted); border-style: dashed; }
+  .feedhead { display: flex; align-items: center; gap: 10px; margin: 14px 2px 10px; flex-wrap: wrap; }
+  .feedhead h2 { font-size: 16px; margin: 0; color: var(--muted); font-weight: 600; }
+  .feedhead input { flex: 1; min-width: 160px; padding: 7px 10px; }
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+          padding: 12px; margin-bottom: 10px; }
+  .item.new { animation: flash 1.6s ease; }
+  @keyframes flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 0 transparent; } }
+  .meta { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center;
+          margin-bottom: 6px; flex-wrap: wrap; }
+  .cat { padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 700;
+         color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+  /* Colores de categoría: --c es el color; las fichas usan un tono suave de él. */
+  .cc-azul { --c: #2563eb; } .cc-verde { --c: #16a34a; } .cc-ambar { --c: #d97706; } .cc-rojo { --c: #dc2626; }
+  .cc-rosa { --c: #db2777; } .cc-morado { --c: #7c3aed; } .cc-turquesa { --c: #0d9488; } .cc-gris { --c: #64748b; }
+  @media (prefers-color-scheme: dark) {
+    .cc-azul { --c: #60a5fa; } .cc-verde { --c: #4ade80; } .cc-ambar { --c: #fbbf24; } .cc-rojo { --c: #f87171; }
+    .cc-rosa { --c: #f472b6; } .cc-morado { --c: #a78bfa; } .cc-turquesa { --c: #2dd4bf; } .cc-gris { --c: #94a3b8; }
+  }
+  .item.cc { background: color-mix(in srgb, var(--c) 7%, var(--card));
+             border-color: color-mix(in srgb, var(--c) 35%, var(--line)); border-left: 5px solid var(--c); }
+  .item.cc .ititle { color: color-mix(in srgb, var(--c) 45%, var(--text)); }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+  .sw { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--c); cursor: pointer;
+        padding: 0; margin: 3px; display: grid; place-items: center; color: var(--card);
+        font-size: 15px; font-weight: 900; line-height: 1; }
+  .sw.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--c); }
+  .sw.on::after { content: "✓"; }
+  .catitem { border-top: 1px solid var(--line); padding: 8px 0; margin-top: 8px; }
+  .ititle { font-weight: 700; font-size: 17px; margin-bottom: 4px; word-break: break-word; }
+  .txt { white-space: pre-wrap; word-break: break-word; }
+  .txt.clip { max-height: 9.5em; overflow: hidden; position: relative; }
+  .txt a { color: var(--accent); }
+  .more { background: none; border: 0; color: var(--accent); padding: 4px 0; font: inherit; font-size: 14px; cursor: pointer; }
+  .file { display: flex; align-items: center; gap: 12px; }
+  .file .ico { width: 44px; height: 44px; border-radius: 10px; background: var(--bg);
+               display: grid; place-items: center; font-size: 22px; flex: none; }
+  .file .name { font-weight: 600; word-break: break-all; }
+  .fname { font-size: 14px; color: var(--muted); word-break: break-all; }
+  .thumb { max-width: 100%; max-height: 320px; border-radius: 10px; display: block; margin-bottom: 8px; cursor: zoom-in; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111827;
+           color: #fff; padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s;
+           pointer-events: none; z-index: 20; max-width: 90vw; text-align: center; }
+  #toast.show { opacity: 1; }
+  .hint { font-size: 13px; color: var(--muted); }
+  dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text);
+           width: min(560px, 94vw); padding: 16px; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h3 { margin: 0 0 12px; }
+  dialog label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  dialog textarea { min-height: 180px; }
+  .catrow { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  .file[data-a=view], .thumb { cursor: pointer; }
+  .vtitle { font-weight: 700; margin-bottom: 10px; word-break: break-word; }
+  .vmedia { max-width: 100%; max-height: 70vh; display: block; margin: 0 auto; border-radius: 10px; }
+  .banner a { color: inherit; font-weight: 700; }
+</style>
+
+</head>
+<body>
+<header>
+  <h1>Compartir</h1>
+  <button id="install" type="button" hidden>⬇ Instalar app</button>
+  <button id="fsToggle" type="button" hidden title="Pantalla completa">⛶</button>
+  <button id="backupBtn" type="button" title="Copia de seguridad">💾 Copia</button>
+</header>
+
+<main>
+  <div class="banner" id="backupWarn"></div>
+
+  <div class="card" id="composer">
+    <input type="text" id="title" placeholder="Título (opcional)" maxlength="200">
+    <textarea id="text" placeholder="Escribe o pega un texto, enlace… (en la computadora también puedes pegar una imagen con Ctrl+V)"></textarea>
+    <div class="row">
+      <button class="btn" id="saveText" type="button">Guardar texto</button>
+      <button class="btn ghost" id="pickFiles" type="button">📎 Archivos / fotos</button>
+      <select id="composerCat" title="Categoría"></select>
+      <input type="file" id="files" multiple hidden>
+    </div>
+    <div id="drop">Arrastra archivos aquí</div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="feedhead">
+    <h2 id="count">Todo</h2>
+    <input type="search" id="search" placeholder="🔍 Buscar">
+    <button class="btn small ghost danger" id="clearAll" type="button">Borrar estos</button>
+  </div>
+  <div id="feed"></div>
+</main>
+<div id="toast"></div>
+
+<dialog id="editor">
+  <form method="dialog">
+    <h3>Editar</h3>
+    <label for="edTitle">Título</label>
+    <input type="text" id="edTitle" maxlength="200" placeholder="Sin título">
+    <label for="edCat">Categoría</label>
+    <select id="edCat"></select>
+    <div id="edTextBox">
+      <label for="edText">Texto</label>
+      <textarea id="edText"></textarea>
+    </div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn ghost" value="cancel">Cancelar</button>
+      <button class="btn" value="ok">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="catsDlg">
+  <form method="dialog">
+    <h3>Categorías</h3>
+    <div class="catrow">
+      <input type="text" id="newCat" placeholder="Nueva categoría" maxlength="60">
+      <button class="btn small" type="button" id="addCat">Agregar</button>
+    </div>
+    <div class="swatches" id="newColor"></div>
+    <div id="catList"></div>
+    <p class="hint">Al borrar una categoría, sus textos y archivos quedan “Sin categoría”.</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" value="close">Listo</button></div>
+  </form>
+</dialog>
+
+<dialog id="backupDlg">
+  <form method="dialog">
+    <h3>Copia de seguridad</h3>
+    <p class="hint" id="backupInfo"></p>
+    <p style="margin:8px 0 4px"><b>Hacer una copia</b></p>
+    <p class="hint" style="margin-top:0">Todo se guarda solo en este dispositivo. Si se borran los datos de Chrome o se
+      desinstala la app, se pierde. Guarda una copia de vez en cuando (por ejemplo en Google Drive).</p>
+    <div class="row" style="margin-top:4px">
+      <button class="btn" type="button" id="exportShare">📤 Enviar copia a…</button>
+      <button class="btn ghost" type="button" id="exportDownload">⬇ Descargar copia</button>
+    </div>
+    <p style="margin:16px 0 4px"><b>Recuperar una copia</b></p>
+    <p class="hint" style="margin-top:0">Agrega lo que tenga la copia (no borra lo que ya tienes; lo repetido no se duplica).
+      También sirve para pasar lo que tenías en la versión que usaba la PC.</p>
+    <div class="row" style="margin-top:4px">
+      <button class="btn ghost" type="button" id="importBtn">📥 Importar copia</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" value="close">Cerrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="viewer">
+  <form method="dialog">
+    <div id="viewBody"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn ghost" type="button" data-v="share">📤 Compartir</button>
+      <button class="btn ghost" type="button" data-v="download">⬇ Descargar</button>
+      <button class="btn" value="close">Cerrar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="store.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+  if (isTouch) $('drop').style.display = 'none';
+
+  let items = [], cats = [], filter = 'all', query = '';
+  let fresh = new Set();               // ids recién agregados (se resaltan)
+  const blobUrls = new Map();          // id -> URL del contenido del archivo
+
+  function toast(msg, ms = 2200) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms);
+  }
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function size(n) {
+    if (n < 1024) return n + ' B';
+    const u = ['KB', 'MB', 'GB']; let i = -1;
+    do { n /= 1024; i++; } while (n >= 1024 && i < 2);
+    return n.toFixed(n < 10 ? 1 : 0) + ' ' + u[i];
+  }
+  function when(t) {
+    const d = new Date(t), now = new Date();
+    const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === now.toDateString() ? hm : d.toLocaleDateString() + ' ' + hm;
+  }
+  function icon(it) {
+    const m = it.mime || '';
+    if (m.startsWith('image/')) return '🖼️';
+    if (m.startsWith('video/')) return '🎬';
+    if (m.startsWith('audio/')) return '🎵';
+    if (m === 'application/pdf') return '📕';
+    if (/zip|rar|7z|tar|gzip/.test(m)) return '🗜️';
+    if (/sheet|excel|csv/.test(m)) return '📊';
+    if (/word|document|text/.test(m)) return '📄';
+    if (/android/.test(m) || (it.name || '').endsWith('.apk')) return '🤖';
+    return '📦';
+  }
+  const fail = (e) => toast('No se pudo guardar: ' + (e && e.name === 'QuotaExceededError' ? 'no hay espacio' : (e && e.message || e)), 4000);
+
+  // ---------- datos ----------
+  async function load() {
+    try {
+      [items, cats] = await Promise.all([Store.all('items'), Store.all('cats')]);
+    } catch (e) {
+      toast('No se pudieron leer los datos guardados', 5000);
+      items = []; cats = [];
+    }
+    sortAll(); render();
+  }
+  function sortAll() {
+    items.sort((a, b) => b.t - a.t);
+    cats.sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+    if (filter !== 'all' && filter !== 'none' && !cats.some(c => c.id === filter)) filter = 'all';
+  }
+  async function blobUrl(id) {
+    if (!blobUrls.has(id)) {
+      const b = await Store.get('blobs', id);
+      if (!b) return '';
+      blobUrls.set(id, URL.createObjectURL(b));
+    }
+    return blobUrls.get(id);
+  }
+  function forget(id) {
+    if (blobUrls.has(id)) { URL.revokeObjectURL(blobUrls.get(id)); blobUrls.delete(id); }
+  }
+
+  // ---------- crear ----------
+  async function saveText() {
+    const text = $('text').value.replace(/^\n+|\n+$/g, '');
+    const title = $('title').value.trim();
+    if (!text.trim() && !title) { $('text').focus(); return; }
+    const it = { id: newId(), type: 'text', title, cat: $('composerCat').value, text, t: Date.now() };
+    try { await Store.put('items', it); } catch (e) { return fail(e); }
+    items.unshift(it); fresh.add(it.id);
+    $('text').value = ''; $('title').value = '';
+    render(); toast('Guardado');
+  }
+  $('saveText').onclick = saveText;
+  $('text').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveText(); }
+  });
+
+  async function addFiles(list, names = []) {
+    const title = list.length === 1 && !$('text').value.trim() ? $('title').value.trim() : '';
+    if (title) $('title').value = '';
+    const cat = $('composerCat').value;
+    let ok = 0;
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i];
+      const it = { id: newId(), type: 'file', name: names[i] || f.name || 'archivo', title, cat,
+                   mime: f.type || '', size: f.size, t: Date.now() };
+      try { await Store.putFile(it, f); items.unshift(it); fresh.add(it.id); ok++; }
+      catch (e) { fail(e); }
+    }
+    if (ok) { render(); toast(ok > 1 ? `${ok} archivos guardados` : 'Archivo guardado'); }
+  }
+  $('pickFiles').onclick = () => $('files').click();
+  $('files').onchange = () => { addFiles([...$('files').files]); $('files').value = ''; };
+
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, (e) => {
+    e.preventDefault(); drop.classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, (e) => {
+    e.preventDefault(); if (ev === 'drop' || e.target === drop) drop.classList.remove('over');
+  }));
+  document.addEventListener('drop', (e) => {
+    drop.classList.remove('over');
+    if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]);
+  });
+  document.addEventListener('paste', (e) => {
+    if (e.target.closest && e.target.closest('dialog')) return;
+    const files = [...(e.clipboardData?.files || [])];
+    if (!files.length) return;
+    e.preventDefault();
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+    addFiles(files, files.map((f, i) => {
+      const ext = (f.type.split('/')[1] || 'bin').replace('jpeg', 'jpg');
+      return (f.name && f.name !== 'image.png') ? f.name : `captura-${stamp}${i ? '-' + i : ''}.${ext}`;
+    }));
+  });
+
+  // ---------- copiar, compartir, descargar ----------
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast('Copiado'); }
+    catch { toast('No se pudo copiar'); }
+  }
+  async function download(it) {
+    const url = await blobUrl(it.id);
+    if (!url) return toast('No se encontró el archivo');
+    const a = document.createElement('a');
+    a.href = url; a.download = it.name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  async function share(it) {
+    try {
+      if (it.type === 'text') {
+        if (!navigator.share) return copy(it.text || it.title);
+        await navigator.share({ title: it.title || undefined, text: it.text || it.title });
+        return;
+      }
+      const b = await Store.get('blobs', it.id);
+      if (!b) return toast('No se encontró el archivo');
+      const file = new File([b], it.name, { type: it.mime || b.type || 'application/octet-stream' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: it.title || it.name });
+      } else {
+        toast('Este dispositivo no puede compartir ese archivo; se descargará');
+        download(it);
+      }
+    } catch (e) {
+      if (e.name !== 'AbortError') toast('No se pudo compartir');
+    }
+  }
+
+  // ---------- visor ----------
+  let viewing = null;
+  async function view(it) {
+    const url = await blobUrl(it.id);
+    if (!url) return toast('No se encontró el archivo');
+    viewing = it;
+    const m = it.mime || '';
+    let html = `<div class="vtitle">${esc(it.title || it.name)}</div>`;
+    if (m.startsWith('image/')) html += `<img class="vmedia" src="${url}" alt="">`;
+    else if (m.startsWith('video/')) html += `<video class="vmedia" src="${url}" controls playsinline></video>`;
+    else if (m.startsWith('audio/')) html += `<audio src="${url}" controls style="width:100%"></audio>`;
+    else html += `<div class="file"><div class="ico">${icon(it)}</div><div class="name">${esc(it.name)}</div></div>
+      <p class="hint">Para abrirlo, usa <b>Compartir</b> y elige la app con la que quieres verlo, o descárgalo.</p>`;
+    $('viewBody').innerHTML = html;
+    $('viewer').showModal();
+  }
+  $('viewer').addEventListener('click', (e) => {
+    const v = e.target.dataset?.v;
+    if (v === 'share' && viewing) share(viewing);
+    if (v === 'download' && viewing) download(viewing);
+  });
+  $('viewer').addEventListener('close', () => {
+    $('viewBody').querySelectorAll('video,audio').forEach(m => m.pause());
+    $('viewBody').innerHTML = ''; viewing = null;
+  });
+
+  // ---------- categorías ----------
+  function catName(id) { return (cats.find(c => c.id === id) || {}).name || ''; }
+  const COLORS = { azul: 'Azul', verde: 'Verde', ambar: 'Ámbar', rojo: 'Rojo',
+                   rosa: 'Rosa', morado: 'Morado', turquesa: 'Turquesa', gris: 'Gris' };
+  const KEYS = Object.keys(COLORS);
+  // Color de una categoría (las que no tienen uno elegido reciben uno fijo según su id).
+  function colorOf(c) {
+    if (!c) return '';
+    if (KEYS.includes(c.color)) return c.color;
+    let h = 0; for (const ch of c.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return KEYS[h % KEYS.length];
+  }
+  const catColor = (id) => colorOf(cats.find(c => c.id === id));
+  const nextColor = () => KEYS.find(k => !cats.some(c => colorOf(c) === k)) || KEYS[cats.length % KEYS.length];
+  const swatches = (sel) => KEYS.map(k =>
+    `<button type="button" class="sw cc-${k}${k === sel ? ' on' : ''}" data-color="${k}" title="${COLORS[k]}" aria-label="${COLORS[k]}"></button>`).join('');
+  let newColor = '';
+
+  function fillCatSelect(sel, value) {
+    sel.innerHTML = '<option value="">Sin categoría</option>' +
+      cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    sel.value = cats.some(c => c.id === value) ? value : '';
+  }
+  function renderChips() {
+    const count = (f) => items.filter(f).length;
+    const chips = [['all', 'Todo', items.length]];
+    for (const c of cats) chips.push([c.id, c.name, count(i => i.cat === c.id), colorOf(c)]);
+    const none = count(i => !i.cat || !cats.some(c => c.id === i.cat));
+    if (cats.length && none) chips.push(['none', 'Sin categoría', none]);
+    $('chips').innerHTML = chips.map(([id, name, n, col]) =>
+      `<button type="button" class="chip${col ? ' cc cc-' + col : ''}${filter === id ? ' on' : ''}" data-f="${esc(id)}">${esc(name)}<span class="n">${n}</span></button>`
+    ).join('') + `<button type="button" class="chip manage" data-f="__manage">${cats.length ? '⚙ Categorías' : '＋ Crear categorías'}</button>`;
+  }
+  $('chips').onclick = (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    if (b.dataset.f === '__manage') return openCats();
+    filter = b.dataset.f;
+    if (filter !== 'all' && filter !== 'none') $('composerCat').value = filter;
+    render();
+  };
+
+  async function saveCat(c) {
+    try { await Store.put('cats', c); } catch (e) { return fail(e); }
+    const old = cats.find(x => x.id === c.id);
+    if (old) Object.assign(old, c); else cats.push(c);
+    sortAll(); render();
+  }
+  function openCats() { renderCatList(); $('catsDlg').showModal(); if (!isTouch) $('newCat').focus(); }
+  function renderCatList() {
+    newColor = nextColor();
+    $('newColor').innerHTML = swatches(newColor);
+    $('catList').innerHTML = cats.map(c => `<div class="catitem" data-id="${esc(c.id)}">
+      <div class="catrow" style="margin-top:0"><input type="text" value="${esc(c.name)}" maxlength="60">
+      <button type="button" class="btn small ghost danger" data-a="del">Borrar</button></div>
+      <div class="swatches">${swatches(colorOf(c))}</div></div>`).join('')
+      || '<p class="hint">Aún no hay categorías.</p>';
+  }
+  $('newColor').addEventListener('click', (e) => {
+    const k = e.target.dataset.color; if (!k) return;
+    newColor = k; $('newColor').innerHTML = swatches(k);
+  });
+  async function addCat() {
+    const name = $('newCat').value.trim();
+    if (!name) return;
+    if (cats.some(c => c.name.toLowerCase() === name.toLowerCase())) { toast('Ya existe esa categoría'); return; }
+    $('newCat').value = '';
+    await saveCat({ id: newId(), name, color: newColor });
+    renderCatList();
+  }
+  $('addCat').onclick = addCat;
+  $('newCat').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } });
+  $('catList').addEventListener('change', async (e) => {
+    const row = e.target.closest('.catitem'); if (!row || e.target.tagName !== 'INPUT') return;
+    const name = e.target.value.trim();
+    const c = cats.find(x => x.id === row.dataset.id); if (!c) return;
+    if (!name) { e.target.value = c.name; return; }
+    await saveCat(Object.assign({}, c, { name, color: colorOf(c) }));
+  });
+  $('catList').addEventListener('click', async (e) => {
+    const row = e.target.closest('.catitem'); if (!row) return;
+    const c = cats.find(x => x.id === row.dataset.id); if (!c) return;
+    const color = e.target.dataset.color;
+    if (color) {
+      row.querySelector('.swatches').innerHTML = swatches(color);
+      await saveCat(Object.assign({}, c, { color }));
+      if (!$('newCat').value.trim()) { newColor = nextColor(); $('newColor').innerHTML = swatches(newColor); }
+      return;
+    }
+    if (e.target.dataset.a !== 'del') return;
+    const n = items.filter(i => i.cat === c.id).length;
+    if (!confirm(`¿Borrar la categoría “${c.name}”?` + (n ? `\nSus ${n} elemento(s) NO se borran: quedan sin categoría.` : ''))) return;
+    try { await Store.delCat(c.id, items); } catch (err) { return fail(err); }
+    cats = cats.filter(x => x.id !== c.id);
+    items.forEach(i => { if (i.cat === c.id) i.cat = ''; });
+    sortAll(); render(); renderCatList();
+  });
+
+  // ---------- editar ----------
+  let editing = null;
+  function openEditor(it) {
+    editing = it;
+    $('editor').returnValue = '';
+    $('edTitle').value = it.title || '';
+    fillCatSelect($('edCat'), it.cat);
+    $('edTextBox').style.display = it.type === 'text' ? '' : 'none';
+    $('edText').value = it.type === 'text' ? it.text : '';
+    $('editor').showModal();
+  }
+  $('editor').addEventListener('close', async () => {
+    const it = editing; editing = null;
+    if (!it || $('editor').returnValue !== 'ok') return;
+    const upd = Object.assign({}, it, { title: $('edTitle').value.trim(), cat: $('edCat').value });
+    if (it.type === 'text') upd.text = $('edText').value.replace(/^\n+|\n+$/g, '');
+    try { await Store.put('items', upd); } catch (e) { return fail(e); }
+    Object.assign(items.find(i => i.id === it.id) || it, upd); render();
+  });
+
+  // ---------- borrar ----------
+  async function del(ids) {
+    try { await Store.delItems(ids); } catch (e) { return fail(e); }
+    const set = new Set(ids);
+    items = items.filter(i => !set.has(i.id));
+    ids.forEach(forget);
+    render();
+  }
+  $('clearAll').onclick = () => {
+    const list = visible();
+    const msg = list.length === items.length ? '¿Borrar TODO?' : `¿Borrar los ${list.length} elementos que se muestran?`;
+    if (confirm(msg + ' No se puede deshacer.')) del(list.map(i => i.id));
+  };
+
+  // ---------- lista ----------
+  function visible() {
+    const q = norm(query.trim());
+    return items.filter(it => {
+      if (filter === 'none' && it.cat && cats.some(c => c.id === it.cat)) return false;
+      if (filter !== 'all' && filter !== 'none' && it.cat !== filter) return false;
+      if (q && !norm([it.title, it.text, it.name, catName(it.cat)].join(' ')).includes(q)) return false;
+      return true;
+    });
+  }
+
+  function render() {
+    renderChips();
+    renderBackupWarn();
+    const cur = $('composerCat').value;
+    fillCatSelect($('composerCat'), cur || (filter !== 'all' && filter !== 'none' ? filter : ''));
+    const list = visible();
+    const feed = $('feed');
+    const label = filter === 'all' ? 'Todo' : filter === 'none' ? 'Sin categoría' : catName(filter);
+    $('count').textContent = `${label} (${list.length})`;
+    $('clearAll').style.display = list.length ? '' : 'none';
+    if (!list.length) {
+      feed.innerHTML = `<div class="empty">${items.length ? 'No hay nada aquí.'
+        : 'Aún no hay nada. Guarda un texto o un archivo, o compártelo desde otra app con el menú <b>Compartir</b> de Android.'}</div>`;
+      return;
+    }
+    feed.innerHTML = '';
+    for (const it of list) {
+      const el = document.createElement('div');
+      const col = catColor(it.cat);
+      el.className = 'item' + (col ? ' cc cc-' + col : '') + (fresh.has(it.id) ? ' new' : '');
+      let html = `<div class="meta"><span>${when(it.t)}</span>`;
+      if (it.type === 'file') html += `<span>· ${size(it.size)}</span>`;
+      if (catName(it.cat)) html += `<span class="cat">${esc(catName(it.cat))}</span>`;
+      html += `</div>`;
+      if (it.title) html += `<div class="ititle">${esc(it.title)}</div>`;
+      if (it.type === 'text') {
+        const long = it.text.length > 600 || it.text.split('\n').length > 7;
+        if (it.text) html += `<div class="txt${long ? ' clip' : ''}">${linkify(it.text)}</div>`;
+        if (long) html += `<button class="more" data-a="more">Ver todo</button>`;
+        html += `<div class="actions"><button class="btn small" data-a="copy">Copiar</button>
+          <button class="btn small ghost" data-a="share">📤 Compartir</button>`;
+      } else {
+        const m = it.mime || '';
+        if (m.startsWith('image/')) {
+          html += `<img class="thumb" alt="" data-a="view">`;
+          html += `<div class="fname">${esc(it.name)}</div>`;
+        } else {
+          html += `<div class="file" data-a="view"><div class="ico" data-a="view">${icon(it)}</div><div class="name" data-a="view">${esc(it.name)}</div></div>`;
+        }
+        html += `<div class="actions"><button class="btn small" data-a="view">Abrir</button>
+          <button class="btn small ghost" data-a="share">📤 Compartir</button>`;
+      }
+      html += `<button class="btn small ghost" data-a="edit">Editar</button>
+        <button class="btn small ghost danger" data-a="del">Borrar</button></div>`;
+      el.innerHTML = html;
+      const img = el.querySelector('img.thumb');
+      if (img) blobUrl(it.id).then(u => { if (u) img.src = u; else img.replaceWith(Object.assign(document.createElement('div'), { className: 'hint', textContent: 'Archivo no encontrado' })); });
+      el.addEventListener('click', (e) => {
+        const a = e.target.dataset?.a;
+        if (a === 'copy') copy(it.text || it.title);
+        if (a === 'share') share(it);
+        if (a === 'view') view(it);
+        if (a === 'edit') openEditor(it);
+        if (a === 'del' && confirm('¿Borrar ' + (it.title ? `“${it.title}”` : it.type === 'file' ? it.name : 'este texto') + '?')) del([it.id]);
+        if (a === 'more') { el.querySelector('.txt').classList.remove('clip'); e.target.remove(); }
+      });
+      feed.appendChild(el);
+    }
+    fresh.clear();
+  }
+  $('search').addEventListener('input', () => { query = $('search').value; render(); });
+
+  // ---------- copia de seguridad ----------
+  // Formato: JSON con categorías, elementos y el contenido de los archivos en base64.
+  const toB64 = (blob) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+  async function buildBackup() {
+    toast('Preparando copia…', 60000);
+    const parts = [`{"app":"compartir","version":1,"exported":${Date.now()},"cats":${JSON.stringify(cats)},"items":${JSON.stringify(items)},"files":{`];
+    let first = true;
+    for (const it of items) {
+      if (it.type !== 'file') continue;
+      const b = await Store.get('blobs', it.id);
+      if (!b) continue;
+      parts.push(`${first ? '' : ','}${JSON.stringify(it.id)}:"${await toB64(b)}"`);
+      first = false;
+    }
+    parts.push('}}');
+    const stamp = new Date().toISOString().slice(0, 10);
+    $('toast').classList.remove('show');
+    return new File(parts, `compartir-copia-${stamp}.json`, { type: 'application/json' });
+  }
+  async function backupDone() {
+    await Store.put('kv', Date.now(), 'lastBackup').catch(() => {});
+    lastBackup = Date.now(); renderBackupWarn(); renderBackupInfo();
+  }
+  $('exportShare').onclick = async () => {
+    try {
+      const file = await buildBackup();
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Copia de Compartir' });
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      }
+      await backupDone(); toast('Copia lista');
+    } catch (e) { if (e.name !== 'AbortError') toast('No se pudo hacer la copia: ' + e.message, 4000); }
+  };
+  $('exportDownload').onclick = async () => {
+    try {
+      const file = await buildBackup();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      await backupDone(); toast('Copia descargada (carpeta Descargas)');
+    } catch (e) { toast('No se pudo hacer la copia: ' + e.message, 4000); }
+  };
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').onchange = async () => {
+    const f = $('importFile').files[0]; $('importFile').value = '';
+    if (!f) return;
+    toast('Importando…', 60000);
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data || data.app !== 'compartir' || !Array.isArray(data.items)) throw new Error('el archivo no es una copia de Compartir');
+      const files = data.files || {};
+      const haveIds = new Set(items.map(i => i.id));
+      let nItems = 0, nCats = 0, missing = 0;
+      for (const c of data.cats || []) {
+        if (!c || !c.id || !c.name) continue;
+        if (!cats.some(x => x.id === c.id)) nCats++;
+        await Store.put('cats', { id: c.id, name: String(c.name).slice(0, 60), color: KEYS.includes(c.color) ? c.color : colorOf(c) });
+      }
+      for (const raw of data.items) {
+        if (!raw || !raw.id || haveIds.has(raw.id)) continue;
+        const base = { id: String(raw.id), title: String(raw.title || ''), cat: String(raw.cat || ''), t: +raw.t || Date.now() };
+        if (raw.type === 'text') {
+          await Store.put('items', Object.assign(base, { type: 'text', text: String(raw.text || '') }));
+          nItems++;
+        } else if (raw.type === 'file') {
+          if (!files[raw.id]) { missing++; continue; }
+          const blob = await (await fetch(`data:${raw.mime || 'application/octet-stream'};base64,${files[raw.id]}`)).blob();
+          await Store.putFile(Object.assign(base, { type: 'file', name: String(raw.name || 'archivo'),
+                                                    mime: raw.mime || '', size: blob.size }), blob);
+          nItems++;
+        }
+      }
+      await load();
+      toast(`Importado: ${nItems} elemento${nItems === 1 ? '' : 's'}, ${nCats} categoría${nCats === 1 ? '' : 's'}`
+            + (missing ? ` · ${missing} archivo(s) no venían en la copia` : ''), 5000);
+      $('backupDlg').close();
+    } catch (e) {
+      toast('No se pudo importar: ' + (e.name === 'QuotaExceededError' ? 'no hay espacio' : e.message), 5000);
+    }
+  };
+
+  let lastBackup = 0;
+  function renderBackupWarn() {
+    const b = $('backupWarn');
+    const days = lastBackup ? (Date.now() - lastBackup) / 864e5 : Infinity;
+    if (items.length >= 5 && days > 30) {
+      b.innerHTML = `💾 ${lastBackup ? `Tu última copia de seguridad fue hace ${Math.floor(days)} días.` : 'Aún no tienes copia de seguridad.'}
+        Todo está guardado solo en este dispositivo. <a href="#" id="backupNow">Hacer una copia</a>`;
+      b.classList.add('show');
+      $('backupNow').onclick = (e) => { e.preventDefault(); openBackup(); };
+    } else b.classList.remove('show');
+  }
+  async function renderBackupInfo() {
+    const nf = items.filter(i => i.type === 'file').length;
+    let txt = `${items.length - nf} texto(s), ${nf} archivo(s), ${cats.length} categoría(s).`;
+    try {
+      const est = await navigator.storage.estimate();
+      txt += ` Espacio usado: ${size(est.usage || 0)} de ${size(est.quota || 0)} disponibles.`;
+    } catch (e) {}
+    txt += lastBackup ? ` Última copia: ${new Date(lastBackup).toLocaleDateString()}.` : ' Aún no has hecho ninguna copia.';
+    $('backupInfo').textContent = txt;
+  }
+  function openBackup() { renderBackupInfo(); $('backupDlg').showModal(); }
+  $('backupBtn').onclick = openBackup;
+
+  // ---------- app instalable y sin conexión ----------
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Pide al navegador que no borre los datos de la app cuando falte espacio.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); installEvt = e; $('install').hidden = false;
+  });
+  $('install').onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('install').hidden = true;
+  };
+  window.addEventListener('appinstalled', () => { $('install').hidden = true; toast('App instalada'); });
+
+  // ---------- pantalla completa ----------
+  // Instalada, la app ya abre en pantalla completa. En una pestaña de Chrome entra en
+  // pantalla completa al tocar la pantalla; ⛶ la activa o desactiva.
+  const fsApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches;
+  let fsWanted = localStorage.getItem('compartir-fs') !== '0';
+  const goFs = () => document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  if (isTouch && !fsApp && document.fullscreenEnabled) {
+    $('fsToggle').hidden = false;
+    $('fsToggle').onclick = (e) => {
+      e.stopPropagation();
+      if (document.fullscreenElement) {
+        fsWanted = false; document.exitFullscreen().catch(() => {});
+        toast('Pantalla completa desactivada');
+      } else { fsWanted = true; goFs(); }
+      localStorage.setItem('compartir-fs', fsWanted ? '1' : '0');
+    };
+    document.addEventListener('click', (e) => {
+      if (!fsWanted || document.fullscreenElement) return;
+      // Estos botones necesitan el toque para sí mismos (elegir archivos, compartir, copiar…).
+      if (e.target.closest('#pickFiles, #importBtn, #exportShare, #exportDownload, a, #install, [data-a=copy], [data-a=share], [data-v]')) return;
+      goFs();
+    }, true);
+  }
+
+  // Aviso al volver del menú "Compartir" de Android
+  const params = new URLSearchParams(location.search);
+  if (params.has('guardados')) {
+    const ok = +params.get('guardados'), bad = +params.get('fallidos');
+    setTimeout(() => toast(bad ? `Guardados: ${ok} · con error: ${bad}` : `Guardado (${ok})`, 3000), 300);
+    history.replaceState(null, '', location.pathname);
+  }
+
+  (async () => {
+    lastBackup = (await Store.get('kv', 'lastBackup').catch(() => 0)) || 0;
+    await load();
+  })();
+})();
+</script>
+</body>
+</html>
