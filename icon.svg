@@ -22,8 +22,9 @@
     <g id="panda">
       <!-- flechas a la derecha: arriba hacia la derecha, abajo hacia la izquierda -->
       <g fill="#fff" opacity=".9">
-        <path d="M280 136 H414 V94 L490 158 L414 222 V180 H280 Z"/>
-        <path d="M490 322 H422 V280 L348 344 L422 408 V366 H490 Z"/>
+        <!-- mismas medidas: 144 de largo, cuerpo de 44 de alto, punta de 76 x 128 -->
+        <path d="M350 136 H418 V94 L494 158 L418 222 V180 H350 Z"/>
+        <path d="M494 322 H426 V280 L350 344 L426 408 V366 H494 Z"/>
       </g>
 
       <!-- hombros: banda negra sobre los hombros y pecho blanco bajo el cuello -->
