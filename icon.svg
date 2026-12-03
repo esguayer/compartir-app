@@ -1,53 +1,78 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Ícono de Compartir: panda con casco, de cerca y sonriendo; al fondo las dos flechas
-       en direcciones opuestas del ícono original -->
+  <!-- Ícono de Compartir: panda regordete con casco, de cerca y sonriendo, a la izquierda;
+       a la derecha las dos flechas en direcciones opuestas del ícono original -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#3b82f6"/>
       <stop offset="1" stop-color="#1d4ed8"/>
     </linearGradient>
+    <!-- pelaje blanco con volumen: más claro al centro, gris suave en los bordes -->
+    <radialGradient id="fur" cx=".45" cy=".42" r=".62">
+      <stop offset=".55" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d9dee5"/>
+    </radialGradient>
+    <radialGradient id="black" cx=".4" cy=".35" r=".7">
+      <stop offset="0" stop-color="#374151"/>
+      <stop offset="1" stop-color="#111827"/>
+    </radialGradient>
     <clipPath id="tile"><rect width="512" height="512" rx="112"/></clipPath>
   </defs>
   <g clip-path="url(#tile)">
     <rect width="512" height="512" fill="url(#bg)"/>
     <g id="panda">
-      <!-- flechas al fondo: arriba hacia la derecha, abajo hacia la izquierda -->
-      <g fill="#fff" opacity=".32">
-        <path d="M34 128 H392 V70 L486 150 L392 230 V172 H34 Z"/>
-        <path d="M478 342 H120 V284 L26 364 L120 444 V386 H478 Z"/>
+      <!-- flechas a la derecha: arriba hacia la derecha, abajo hacia la izquierda -->
+      <g fill="#fff" opacity=".9">
+        <path d="M280 136 H414 V94 L490 158 L414 222 V180 H280 Z"/>
+        <path d="M490 322 H422 V280 L348 344 L422 408 V366 H490 Z"/>
       </g>
 
-      <!-- hombros y pecho -->
-      <ellipse cx="256" cy="540" rx="206" ry="118" fill="#1f2937"/>
-      <ellipse cx="256" cy="560" rx="112" ry="104" fill="#fff"/>
+      <!-- hombros: banda negra sobre los hombros y pecho blanco bajo el cuello -->
+      <path d="M-40 512 C-30 450 40 418 110 414 L262 414 C332 418 402 450 412 512 Z" fill="url(#black)"/>
+      <path d="M96 512 C100 470 136 440 186 440 C236 440 272 470 276 512 Z" fill="#f3f4f6"/>
+
       <!-- orejas -->
-      <circle cx="140" cy="236" r="42" fill="#1f2937"/>
-      <circle cx="372" cy="236" r="42" fill="#1f2937"/>
-      <!-- cabeza -->
-      <circle cx="256" cy="304" r="136" fill="#fff"/>
-      <!-- manchas de los ojos -->
-      <ellipse cx="202" cy="312" rx="33" ry="42" fill="#1f2937" transform="rotate(28 202 312)"/>
-      <ellipse cx="310" cy="312" rx="33" ry="42" fill="#1f2937" transform="rotate(-28 310 312)"/>
-      <!-- ojos -->
-      <circle cx="207" cy="304" r="15" fill="#fff"/>
-      <circle cx="209" cy="306" r="10" fill="#111827"/>
-      <circle cx="213" cy="300.5" r="3.8" fill="#fff"/>
-      <circle cx="305" cy="304" r="15" fill="#fff"/>
-      <circle cx="303" cy="306" r="10" fill="#111827"/>
-      <circle cx="307" cy="300.5" r="3.8" fill="#fff"/>
-      <!-- mejillas -->
-      <circle cx="170" cy="358" r="17" fill="#f9a8d4" opacity=".9"/>
-      <circle cx="342" cy="358" r="17" fill="#f9a8d4" opacity=".9"/>
-      <!-- nariz -->
-      <ellipse cx="256" cy="340" rx="15" ry="10" fill="#1f2937"/>
-      <!-- sonrisa con la boca abierta -->
-      <path d="M226 360 Q256 368 286 360 Q282 398 256 400 Q230 398 226 360 Z" fill="#7f1d1d" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M238 388 Q256 374 274 388 Q266 398 256 398.5 Q246 398 238 388 Z" fill="#f472b6"/>
+      <ellipse cx="62" cy="208" rx="42" ry="38" fill="url(#black)" transform="rotate(-20 62 208)"/>
+      <ellipse cx="310" cy="208" rx="42" ry="38" fill="url(#black)" transform="rotate(20 310 208)"/>
+
+      <!-- cabeza: frente más angosta, cachetes y mandíbula anchos -->
+      <path d="M186 168
+               C262 168 318 196 332 256
+               C348 314 344 372 308 412
+               C276 446 228 460 186 460
+               C144 460 96 446 64 412
+               C28 372 24 314 40 256
+               C54 196 110 168 186 168 Z" fill="url(#fur)"/>
+
+      <!-- manchas de los ojos: alargadas, bajan hacia afuera -->
+      <path d="M150 276 C166 288 166 318 150 344 C134 368 100 374 90 356 C80 336 98 304 116 288 C128 278 140 270 150 276 Z" fill="url(#black)"/>
+      <path d="M222 276 C206 288 206 318 222 344 C238 368 272 374 282 356 C292 336 274 304 256 288 C244 278 232 270 222 276 Z" fill="url(#black)"/>
+      <!-- ojos: chicos, iris café, con brillo -->
+      <circle cx="138" cy="306" r="11" fill="#5b3a29"/>
+      <circle cx="139" cy="307" r="6" fill="#0b0b0b"/>
+      <circle cx="142.5" cy="302" r="3.4" fill="#fff"/>
+      <circle cx="234" cy="306" r="11" fill="#5b3a29"/>
+      <circle cx="233" cy="307" r="6" fill="#0b0b0b"/>
+      <circle cx="236.5" cy="302" r="3.4" fill="#fff"/>
+
+      <!-- hocico -->
+      <ellipse cx="186" cy="380" rx="62" ry="46" fill="#f1f3f6"/>
+      <ellipse cx="186" cy="372" rx="48" ry="30" fill="#fff" opacity=".7"/>
+      <!-- cachetes sonrojados (sutiles) -->
+      <ellipse cx="86" cy="384" rx="24" ry="15" fill="#f9a8d4" opacity=".4"/>
+      <ellipse cx="286" cy="384" rx="24" ry="15" fill="#f9a8d4" opacity=".4"/>
+      <!-- nariz ancha -->
+      <path d="M164 350 Q186 340 208 350 Q210 362 194 372 Q186 377 178 372 Q162 362 164 350 Z" fill="#111827"/>
+      <ellipse cx="180" cy="351" rx="7" ry="3" fill="#fff" opacity=".35"/>
+      <!-- boca sonriendo -->
+      <path d="M186 374 V384" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+      <path d="M160 386 Q186 392 212 386 Q206 414 186 416 Q166 414 160 386 Z" fill="#7f1d1d" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M171 404 Q186 394 201 404 Q194 413 186 413.5 Q178 413 171 404 Z" fill="#f472b6"/>
+
       <!-- casco -->
-      <path d="M144 236 A112 112 0 0 1 368 236 Z" fill="#facc15"/>
-      <rect x="242" y="126" width="28" height="108" rx="12" fill="#fde047"/>
-      <ellipse cx="190" cy="180" rx="22" ry="11" fill="#fff" opacity=".45" transform="rotate(-38 190 180)"/>
-      <rect x="120" y="222" width="272" height="32" rx="16" fill="#eab308"/>
+      <path d="M72 236 A114 114 0 0 1 300 236 Z" fill="#facc15"/>
+      <rect x="172" y="124" width="28" height="110" rx="12" fill="#fde047"/>
+      <ellipse cx="116" cy="180" rx="22" ry="11" fill="#fff" opacity=".45" transform="rotate(-38 116 180)"/>
+      <rect x="46" y="222" width="280" height="32" rx="16" fill="#eab308"/>
     </g>
   </g>
 </svg>
